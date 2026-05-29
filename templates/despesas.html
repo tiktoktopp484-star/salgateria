@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block titulo %}Despesas{% endblock %}
+{% block content %}
+<div class="form-card">
+    <h6 class="fw-bold mb-3"><i class="bi bi-plus-circle me-2"></i>Nova Despesa</h6>
+    <form method="POST" action="{{ url_for('despesas_add') }}" class="row g-2">
+        <div class="col-md-3"><input type="text" name="descricao" class="form-control" placeholder="Descrição" required></div>
+        <div class="col-md-2">
+            <select name="categoria" class="form-select">
+                <option value="">Sem categoria</option>
+                {% for c in categorias %}
+                <option value="{{ c.id }}">{{ c.nome }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <select name="forma_pagamento" class="form-select">
+                <option value="dinheiro">Dinheiro</option>
+                <option value="pix">PIX</option>
+                <option value="cartao">Cartão</option>
+                <option value="boleto">Boleto</option>
+            </select>
+        </div>
+        <div class="col-md-2"><input type="number" step="0.01" name="valor" class="form-control" placeholder="Valor R$" required></div>
+        <div class="col-md-2"><input type="date" name="data_pagamento" class="form-control"></div>
+        <div class="col-md-1">
+            <div class="form-check form-switch mt-2"><input class="form-check-input" type="checkbox" name="pago" checked><label class="form-check-label">Pago</label></div>
+        </div>
+        <div class="col-12"><button type="submit" class="btn btn-danger"><i class="bi bi-plus-lg me-1"></i>Adicionar Despesa</button></div>
+    </form>
+</div>
+
+<div class="table-container">
+    <h6 class="fw-bold mb-3">Histórico de Despesas</h6>
+    <div class="table-responsive">
+        <table class="table table-hover" id="tabelaDespesas">
+            <thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th>Valor</th><th>Data Pag.</th><th>Pago</th><th>Ações</th></tr></thead>
+            <tbody>
+                {% for d in despesas %}
+                <tr>
+                    <td>{{ d.data[:10] if d.data else '' }}</td>
+                    <td class="fw-bold">{{ d.descricao }}</td>
+                    <td><span class="badge bg-primary">{{ d.categoria_nome or 'Sem categoria' }}</span></td>
+                    <td class="fw-bold text-danger">{{ moeda(d.valor) }}</td>
+                    <td>{{ d.data_pagamento or '-' }}</td>
+                    <td>{% if d.pago %}<i class="bi bi-check-circle-fill text-success"></i>{% else %}<i class="bi bi-x-circle-fill text-danger"></i>{% endif %}</td>
+                    <td>
+                        <button class="btn btn-sm btn-outline-primary" onclick="editarDespesa({{ d.id }})"><i class="bi bi-pencil"></i></button>
+                        <a href="{{ url_for('despesas_delete', did=d.id) }}" class="btn btn-sm btn-outline-danger" onclick="return confirm('Excluir despesa?')"><i class="bi bi-trash"></i></a>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="7" class="text-center text-muted py-4">Nenhuma despesa registrada</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <nav><ul class="pagination pagination-sm justify-content-center mt-2" id="pagDespesas"></ul></nav>
+</div>
+
+<div class="modal fade" id="modalEditar" tabindex="-1"><div class="modal-dialog"><div class="modal-content">
+    <div class="modal-header"><h6 class="modal-title">Editar Despesa</h6><button class="btn-close" data-bs-dismiss="modal"></button></div>
+    <form method="POST" id="formEditar">
+        <div class="modal-body">
+            <div class="mb-2"><input type="text" name="descricao" id="ed_desc" class="form-control" required></div>
+            <div class="row g-2">
+                <div class="col-6">
+                    <select name="categoria" id="ed_cat" class="form-select">
+                        <option value="">Sem categoria</option>
+                        {% for c in categorias %}
+                        <option value="{{ c.id }}">{{ c.nome }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-6">
+                    <select name="forma_pagamento" id="ed_fp" class="form-select">
+                        <option value="dinheiro">Dinheiro</option>
+                        <option value="pix">PIX</option>
+                        <option value="cartao">Cartão</option>
+                        <option value="boleto">Boleto</option>
+                    </select>
+                </div>
+            </div>
+            <div class="row g-2 mt-2">
+                <div class="col-6"><input type="number" step="0.01" name="valor" id="ed_valor" class="form-control" required></div>
+                <div class="col-6"><input type="date" name="data_pagamento" id="ed_data_pag" class="form-control"></div>
+            </div>
+            <div class="form-check form-switch mt-2">
+                <input class="form-check-input" type="checkbox" name="pago" id="ed_pago" checked>
+                <label class="form-check-label">Pago</label>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+            <button type="submit" class="btn btn-primary"><i class="bi bi-save"></i> Salvar</button>
+        </div>
+    </form>
+</div></div></div>
+
+<script>
+const despesas = {{ despesas|tojson }};
+
+function editarDespesa(id) {
+    const d = despesas.find(x => x.id === id);
+    if (!d) return;
+    document.getElementById('formEditar').action = '/despesas/edit/' + id;
+    document.getElementById('ed_desc').value = d.descricao || '';
+    document.getElementById('ed_cat').value = d.categoria_id || '';
+    document.getElementById('ed_fp').value = d.forma_pagamento || 'dinheiro';
+    document.getElementById('ed_valor').value = d.valor;
+    document.getElementById('ed_data_pag').value = d.data_pagamento || '';
+    document.getElementById('ed_pago').checked = !!d.pago;
+    new bootstrap.Modal(document.getElementById('modalEditar')).show();
+}
+
+// Paginação
+function paginarTabela() {
+    const tabela = document.getElementById('tabelaDespesas');
+    const linhas = tabela.querySelectorAll('tbody tr');
+    if (linhas.length <= 20) return;
+    const porPagina = 20;
+    let pagina = 1;
+    function mostrarPagina(p) {
+        pagina = p;
+        linhas.forEach((l, i) => l.style.display = (i >= (p-1)*porPagina && i < p*porPagina) ? '' : 'none');
+    }
+    mostrarPagina(1);
+    const totalPag = Math.ceil(linhas.length / porPagina);
+    const ul = document.getElementById('pagDespesas');
+    let html = `<li class="page-item ${pagina===1?'disabled':''}"><a class="page-link" href="#" onclick="paginar(1);return false">Primeira</a></li>`;
+    for (let i = 1; i <= totalPag; i++) {
+        html += `<li class="page-item ${i===pagina?'active':''}"><a class="page-link" href="#" onclick="paginar(${i});return false">${i}</a></li>`;
+    }
+    html += `<li class="page-item ${pagina===totalPag?'disabled':''}"><a class="page-link" href="#" onclick="paginar(${totalPag});return false">Última</a></li>`;
+    ul.innerHTML = html;
+    window.paginar = mostrarPagina;
+}
+paginarTabela();
+</script>
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block titulo %}Caixa{% endblock %}
+{% block content %}
+{% if caixa and caixa.status == 'aberto' %}
+<div class="alert alert-success">Caixa aberto desde {{ caixa.hora_abertura }} - Valor inicial: {{ moeda(caixa.valor_inicial) }}</div>
+<form method="POST" action="{{ url_for('caixa_fechar') }}" class="form-card">
+    <h6 class="fw-bold mb-3"><i class="bi bi-box-arrow-right"></i> Fechar Caixa</h6>
+    <div class="row g-2">
+        <div class="col-md-3"><input type="number" step="0.01" name="valor_final" class="form-control" placeholder="Valor final R$" required></div>
+        <div class="col-md-3"><span class="form-control-plaintext">Esperado: {{ moeda(saldo) }}</span></div>
+        <div class="col-md-2"><button class="btn btn-danger"><i class="bi bi-lock"></i> Fechar Caixa</button></div>
+    </div>
+</form>
+{% else %}
+<form method="POST" action="{{ url_for('caixa_abrir') }}" class="form-card">
+    <h6 class="fw-bold mb-3"><i class="bi bi-box-arrow-in-right"></i> Abrir Caixa</h6>
+    <div class="row g-2">
+        <div class="col-md-3"><input type="number" step="0.01" name="valor_inicial" class="form-control" placeholder="Valor inicial R$" value="0"></div>
+        <div class="col-md-2"><button class="btn btn-success"><i class="bi bi-unlock"></i> Abrir Caixa</button></div>
+    </div>
+</form>
+{% endif %}
+<div class="table-container mt-3">
+    <h6 class="fw-bold mb-3">Histórico de Caixa</h6>
+    <table class="table table-sm">
+        <thead><tr><th>Data</th><th>Abertura</th><th>Fechamento</th><th>Inicial</th><th>Final</th><th>Esperado</th><th>Status</th></tr></thead>
+        <tbody>{% for c in historico %}<tr><td>{{ c.data }}</td><td>{{ c.hora_abertura or '-' }}</td><td>{{ c.hora_fechamento or '-' }}</td><td>{{ moeda(c.valor_inicial) }}</td><td>{{ moeda(c.valor_final) if c.valor_final else '-' }}</td><td>{{ moeda(c.valor_esperado) if c.valor_esperado else '-' }}</td><td><span class="badge {% if c.status=='aberto' %}bg-success{% else %}bg-secondary{% endif %}">{{ c.status|upper }}</span></td></tr>{% else %}<tr><td colspan="7" class="text-muted text-center">Nenhum registro</td></tr>{% endfor %}</tbody>
+    </table>
+</div>
+{% endblock %}

@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+{% block titulo %}Relatórios{% endblock %}
+{% block content %}
+<form method="GET" action="{{ url_for('relatorios') }}" class="row g-2 mb-3">
+    <div class="col-auto"><label class="col-form-label">Período:</label></div>
+    <div class="col-auto">
+        <select name="mes" class="form-select">
+            {% for i in range(1, 13) %}
+            <option value="{{ i }}" {% if i == mes %}selected{% endif %}>{{ '%02d'|format(i) }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-auto">
+        <select name="ano" class="form-select">
+            {% for a in anos %}
+            <option value="{{ a }}" {% if a == ano %}selected{% endif %}>{{ a }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-auto"><button type="submit" class="btn btn-primary"><i class="bi bi-search me-1"></i>Atualizar</button></div>
+    <div class="col-auto"><button type="button" class="btn btn-outline-secondary" onclick="window.print()"><i class="bi bi-printer"></i> Imprimir</button></div>
+</form>
+
+<div class="form-card">
+    <h6 class="fw-bold mb-3">DRE - Demonstrativo de Resultados ({{ '%02d'|format(mes) }}/{{ ano }})</h6>
+    <div class="row g-3">
+        <div class="col-md-4">
+            <div class="p-3 border rounded">
+                <div class="text-muted small">Receitas Totais</div>
+                <div class="fs-4 fw-bold text-success">{{ moeda(dre.receitas) }}</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="p-3 border rounded">
+                <div class="text-muted small">Despesas Totais</div>
+                <div class="fs-4 fw-bold text-danger">{{ moeda(dre.despesas) }}</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="p-3 border rounded {% if dre.lucro >= 0 %}border-success{% else %}border-danger{% endif %}">
+                <div class="text-muted small">Resultado</div>
+                <div class="fs-4 fw-bold {% if dre.lucro >= 0 %}text-success{% else %}text-danger{% endif %}">{{ moeda(dre.lucro) }}</div>
+            </div>
+        </div>
+    </div>
+    <div style="height:220px;margin-top:20px">
+        <div style="position:relative;height:220px"><canvas id="chartDre"></canvas></div>
+    </div>
+</div>
+
+<div class="row g-3 mt-2">
+    <div class="col-md-6">
+        <div class="table-container">
+            <h6 class="fw-bold mb-3">Vendas por Dia</h6>
+            <div style="position:relative;height:220px"><canvas id="chartVendasDia"></canvas></div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="table-container">
+            <h6 class="fw-bold mb-3">Despesas por Categoria</h6>
+            <div style="position:relative;height:220px"><canvas id="chartDespCat"></canvas></div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mt-2">
+    {% if dre.vendas_produto %}
+    <div class="col-md-6">
+        <div class="table-container">
+            <h6 class="fw-bold mb-3">Produtos Mais Vendidos</h6>
+            <div class="table-responsive" style="max-height:300px;overflow-y:auto;">
+                <table class="table table-sm">
+                    <thead><tr><th>Produto</th><th>Qtd</th><th>Total</th></tr></thead>
+                    <tbody>
+                        {% for p in dre.vendas_produto %}
+                        <tr><td>{{ p.produto_nome }}</td><td>{{ p.qtd|round }}</td><td class="fw-bold">{{ moeda(p.total) }}</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    {% if dre.vendas_forma %}
+    <div class="col-md-6">
+        <div class="table-container">
+            <h6 class="fw-bold mb-3">Vendas por Forma de Pagamento</h6>
+            <div style="position:relative;height:220px"><canvas id="chartFormaPag"></canvas></div>
+        </div>
+    </div>
+    {% endif %}
+    {% if dre.despesas_cat %}
+    <div class="col-md-6">
+        <div class="table-container">
+            <h6 class="fw-bold mb-3">Despesas por Categoria (Tabela)</h6>
+            <div class="table-responsive">
+                <table class="table table-sm">
+                    <thead><tr><th>Categoria</th><th>Valor</th></tr></thead>
+                    <tbody>
+                        {% for d in dre.despesas_cat %}
+                        <tr><td>{{ d.categoria or 'Sem categoria' }}</td><td class="fw-bold text-danger">{{ moeda(d.total) }}</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<div class="row g-3 mt-2">
+    <div class="col-md-6">
+        <div class="table-container">
+            <h6 class="fw-bold mb-3">Lucro por Produto</h6>
+            <div class="table-responsive" style="max-height:300px">
+                <table class="table table-sm">
+                    <thead><tr><th>Produto</th><th>Qtd Vendida</th><th>Total Vendas</th><th>Custo Unit</th><th>Lucro Bruto</th></tr></thead>
+                    <tbody>{% for p in lucro_prod %}<tr><td>{{ p.nome }}</td><td>{{ p.qtd_vendida|round }}</td><td>{{ moeda(p.total_vendas) }}</td><td>{{ moeda(p.preco_custo) }}</td><td class="fw-bold {% if p.lucro_bruto >= 0 %}text-success{% else %}text-danger{% endif %}">{{ moeda(p.lucro_bruto) }}</td></tr>{% else %}<tr><td colspan="5" class="text-muted text-center">Sem dados</td></tr>{% endfor %}</tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="table-container">
+            <h6 class="fw-bold mb-3">Exportar</h6>
+            <div class="d-grid gap-2">
+                <a href="{{ url_for('exportar', tabela='vendas') }}" class="btn btn-outline-success btn-sm"><i class="bi bi-download"></i> Exportar Vendas (CSV)</a>
+                <a href="{{ url_for('exportar', tabela='movimentos') }}" class="btn btn-outline-info btn-sm"><i class="bi bi-download"></i> Exportar Movimentos (CSV)</a>
+                <a href="{{ url_for('exportar', tabela='produtos') }}" class="btn btn-outline-primary btn-sm"><i class="bi bi-download"></i> Exportar Produtos (CSV)</a>
+                <a href="{{ url_for('relatorios_producao_vs_vendas') }}" class="btn btn-outline-warning btn-sm"><i class="bi bi-bar-chart"></i> Produção vs Vendas</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const t = document.documentElement.getAttribute('data-bs-theme');
+const gc = t === 'dark' ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)';
+const tc = t === 'dark' ? '#94a3b8' : '#64748b';
+
+new Chart(document.getElementById('chartDre'), {
+    type: 'bar',
+    data: {
+        labels: ['Receitas', 'Despesas', 'Lucro'],
+        datasets: [{
+            data: [{{ dre.receitas }}, {{ dre.despesas }}, {{ dre.lucro }}],
+            backgroundColor: ['#22c55e','#ef4444','{{ "rgba(34,197,94,0.7)" if dre.lucro >= 0 else "rgba(239,68,68,0.7)" }}'],
+            borderRadius: 4
+        }]
+    },
+    options: { responsive: true, maintainAspectRatio: false,
+        scales: { y: { beginAtZero: true, grid: { color: gc } }, x: { grid: { display: false } } },
+        plugins: { legend: { display: false } } }
+});
+
+{% if vendas_dia %}
+new Chart(document.getElementById('chartVendasDia'), {
+    type: 'bar',
+    data: { labels: [{% for v in vendas_dia %}'{{ v.dia }}',{% endfor %}],
+        datasets: [{ label: 'Vendas (R$)', data: [{% for v in vendas_dia %}{{ v.total }},{% endfor %}], backgroundColor: '#22c55e', borderRadius: 4 }]
+    },
+    options: { responsive: true, maintainAspectRatio: false,
+        scales: { y: { beginAtZero: true, grid: { color: gc } }, x: { grid: { display: false } } } }
+});
+{% endif %}
+
+{% if desp_cat %}
+new Chart(document.getElementById('chartDespCat'), {
+    type: 'doughnut',
+    data: { labels: [{% for d in desp_cat %}'{{ d.categoria or 'Sem cat' }}',{% endfor %}],
+        datasets: [{ data: [{% for d in desp_cat %}{{ d.total }},{% endfor %}], backgroundColor: ['#ef4444','#f59e0b','#3b82f6','#8b5cf6','#ec4899','#14b8a6'] }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { color: tc } } } }
+});
+{% endif %}
+
+{% if dre.vendas_forma %}
+new Chart(document.getElementById('chartFormaPag'), {
+    type: 'doughnut',
+    data: { labels: [{% for f in dre.vendas_forma %}'{{ f.forma_pagamento }}',{% endfor %}],
+        datasets: [{ data: [{% for f in dre.vendas_forma %}{{ f.total }},{% endfor %}], backgroundColor: ['#22c55e','#3b82f6','#f59e0b','#8b5cf6','#ec4899'] }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { color: tc } } } }
+});
+{% endif %}
+</script>
+{% endblock %}

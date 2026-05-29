@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block titulo %}Fornecedores{% endblock %}
+{% block content %}
+<div class="form-card">
+    <h6 class="fw-bold mb-3"><i class="bi bi-person-plus me-2"></i>Novo Fornecedor</h6>
+    <form method="POST" action="{{ url_for('fornecedores_add') }}" class="row g-2">
+        <div class="col-md-3"><input type="text" name="nome" class="form-control" placeholder="Nome" required></div>
+        <div class="col-md-2"><input type="text" name="contato" class="form-control" placeholder="Contato"></div>
+        <div class="col-md-2"><input type="text" name="telefone" class="form-control" placeholder="Telefone"></div>
+        <div class="col-md-3"><input type="email" name="email" class="form-control" placeholder="Email"></div>
+        <div class="col-md-2"><button type="submit" class="btn btn-primary w-100"><i class="bi bi-save me-1"></i>Salvar</button></div>
+    </form>
+</div>
+
+<div class="table-container">
+    <h6 class="fw-bold mb-3">Fornecedores Cadastrados</h6>
+    <div class="table-responsive">
+        <table class="table table-hover">
+            <thead><tr><th>Nome</th><th>Contato</th><th>Telefone</th><th>Email</th></tr></thead>
+            <tbody>
+                {% for f in fornecedores %}
+                <tr>
+                    <td class="fw-bold">{{ f.nome }}</td>
+                    <td>{{ f.contato or '-' }}</td>
+                    <td>{{ f.telefone or '-' }}</td>
+                    <td>{{ f.email or '-' }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="4" class="text-center text-muted py-4">Nenhum fornecedor cadastrado</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

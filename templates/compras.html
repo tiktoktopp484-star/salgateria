@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block titulo %}Compras{% endblock %}
+{% block content %}
+<div class="form-card">
+    <h6 class="fw-bold mb-3"><i class="bi bi-cart-plus"></i> Nova Nota de Compra</h6>
+    <form method="POST" action="{{ url_for('compras_add') }}" id="formCompra">
+        <input type="hidden" name="itens" id="itensInput" value="[]">
+        <div class="row g-2 mb-2">
+            <div class="col-md-4">
+                <select name="fornecedor_id" class="form-select" required>
+                    <option value="">Fornecedor...</option>
+                    {% for f in fornecedores %}<option value="{{ f.id }}">{{ f.nome }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3"><input type="text" name="numero_nota" class="form-control" placeholder="Nº Nota"></div>
+            <div class="col-md-2">
+                <select name="forma_pagamento" class="form-select">
+                    <option value="dinheiro">Dinheiro</option><option value="pix">PIX</option>
+                    <option value="cartao">Cartão</option><option value="boleto">Boleto</option>
+                    <option value="prazo">Prazo</option>
+                </select>
+            </div>
+            <div class="col-md-2"><input type="date" name="data_validade" class="form-control" placeholder="Validade lote"></div>
+        </div>
+        <div class="row g-2 mb-2">
+            <div class="col-5">
+                <select id="prodSelect" class="form-select">
+                    <option value="">Produto...</option>
+                    {% for p in produtos %}<option value="{{ p.id }}" data-nome="{{ p.nome }}" data-preco="{{ p.preco_custo }}">{{ p.nome }} - R$ {{ "%.2f"|format(p.preco_custo) }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="col-2"><input type="number" id="qtdInput" class="form-control" value="1" min="0.01" step="0.01"></div>
+            <div class="col-2"><input type="number" id="precoInput" class="form-control" placeholder="Preço R$" step="0.01"></div>
+            <div class="col-2"><button type="button" class="btn btn-success w-100" onclick="addItem()"><i class="bi bi-plus"></i></button></div>
+        </div>
+        <div id="itensLista" class="mb-2 border rounded p-2" style="max-height:200px;overflow-y:auto"></div>
+        <div class="d-flex justify-content-between">
+            <h5>Total: <span id="totalNota">R$ 0,00</span></h5>
+            <button type="submit" class="btn btn-primary" id="btnFinalizar" disabled><i class="bi bi-save"></i> Finalizar Compra</button>
+        </div>
+    </form>
+</div>
+<div class="table-container">
+    <h6 class="fw-bold mb-3">Notas de Compra</h6>
+    <table class="table table-sm">
+        <thead><tr><th>Data</th><th>Nº</th><th>Fornecedor</th><th>Valor</th><th>Pagamento</th></tr></thead>
+        <tbody>{% for n in notas %}<tr><td>{{ n.data }}</td><td>{{ n.numero_nota or '-' }}</td><td>{{ n.fornecedor_nome or '-' }}</td><td>{{ moeda(n.valor_total) }}</td><td>{{ n.forma_pagamento }}</td></tr>{% else %}<tr><td colspan="5" class="text-muted text-center">Nenhuma compra</td></tr>{% endfor %}</tbody>
+    </table>
+</div>
+<script>
+let itens = [];
+function addItem() {
+    const sel = document.getElementById('prodSelect'); const qtd = parseFloat(document.getElementById('qtdInput').value) || 1;
+    const preco = parseFloat(document.getElementById('precoInput').value) || parseFloat(sel.options[sel.selectedIndex]?.dataset.preco) || 0;
+    if (!sel.value) return alert('Selecione um produto');
+    const opt = sel.options[sel.selectedIndex]; const id = parseInt(sel.value), nome = opt.dataset.nome;
+    const existente = itens.findIndex(i => i.id === id);
+    if (existente >= 0) { itens[existente].qtd += qtd; itens[existente].preco = preco; }
+    else { itens.push({id, nome, qtd, preco}); }
+    atualizar();
+}
+function removerItem(idx) { itens.splice(idx, 1); atualizar(); }
+function atualizar() {
+    const total = itens.reduce((s, i) => s + i.qtd * i.preco, 0);
+    const lista = document.getElementById('itensLista');
+    if (!itens.length) { lista.innerHTML = '<p class="text-muted small text-center py-2">Adicione produtos</p>'; }
+    else { lista.innerHTML = itens.map((i,idx) => `<div class="d-flex justify-content-between py-1 border-bottom"><span>${i.nome} x${i.qtd} = R$ ${(i.qtd*i.preco).toFixed(2)}</span><button class="btn btn-sm btn-outline-danger py-0" onclick="removerItem(${idx})">&times;</button></div>`).join(''); }
+    document.getElementById('totalNota').textContent = total.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+    document.getElementById('itensInput').value = JSON.stringify(itens.map(i=>({id:i.id,qtd:i.qtd,preco:i.preco})));
+    document.getElementById('btnFinalizar').disabled = !itens.length;
+}
+</script>
+{% endblock %}

@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block titulo %}Delivery{% endblock %}
+{% block content %}
+<div class="row g-3">
+    <div class="col-md-6">
+        <div class="form-card">
+            <h6 class="fw-bold mb-3"><i class="bi bi-geo-alt"></i> Bairros de Entrega</h6>
+            <form method="POST" action="{{ url_for('delivery_bairro_add') }}" class="row g-2 mb-2">
+                <div class="col-5"><input type="text" name="nome" class="form-control" placeholder="Bairro" required></div>
+                <div class="col-3"><input type="number" step="0.5" name="taxa" class="form-control" placeholder="Taxa R$"></div>
+                <div class="col-3"><input type="text" name="tempo_estimado" class="form-control" placeholder="Tempo ex: 30min"></div>
+                <div class="col-1"><button class="btn btn-primary w-100"><i class="bi bi-plus"></i></button></div>
+            </form>
+            <table class="table table-sm">
+                <thead><tr><th>Bairro</th><th>Taxa</th><th>Tempo</th></tr></thead>
+                <tbody>{% for b in bairros %}<tr><td>{{ b.nome }}</td><td>{{ moeda(b.taxa) }}</td><td>{{ b.tempo_estimado or '-' }}</td></tr>{% else %}<tr><td colspan="3" class="text-muted text-center">Nenhum bairro</td></tr>{% endfor %}</tbody>
+            </table>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="form-card">
+            <h6 class="fw-bold mb-3"><i class="bi bi-truck"></i> Motoristas</h6>
+            <form method="POST" action="{{ url_for('delivery_motorista_add') }}" class="row g-2 mb-2">
+                <div class="col-5"><input type="text" name="nome" class="form-control" placeholder="Nome" required></div>
+                <div class="col-3"><input type="text" name="telefone" class="form-control" placeholder="Telefone"></div>
+                <div class="col-3"><input type="text" name="veiculo" class="form-control" placeholder="Veículo"></div>
+                <div class="col-1"><button class="btn btn-primary w-100"><i class="bi bi-plus"></i></button></div>
+            </form>
+            <table class="table table-sm">
+                <thead><tr><th>Nome</th><th>Telefone</th><th>Veículo</th></tr></thead>
+                <tbody>{% for m in motoristas %}<tr><td>{{ m.nome }}</td><td>{{ m.telefone or '-' }}</td><td>{{ m.veiculo or '-' }}</td></tr>{% else %}<tr><td colspan="3" class="text-muted text-center">Nenhum motorista</td></tr>{% endfor %}</tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

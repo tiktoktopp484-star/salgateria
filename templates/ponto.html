@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Ponto Eletrônico{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="mb-0"><i class="bi bi-clock-history"></i> Ponto Eletrônico</h4>
+    <form class="d-flex gap-2 align-items-center" method="get">
+        <input type="date" name="data" class="form-control form-control-sm" style="width:160px" value="{{ data }}">
+        <button type="submit" class="btn btn-sm btn-outline-secondary"><i class="bi bi-funnel"></i></button>
+    </form>
+</div>
+<div class="row">
+    <div class="col-md-4">
+        <div class="card mb-3">
+            <div class="card-body">
+                <h6>Registrar Ponto</h6>
+                {% for f in funcionarios %}
+                <a href="{{ url_for('ponto_registrar', fid=f.id) }}?data={{ data }}" class="btn btn-outline-primary btn-sm mb-1 w-100 text-start">
+                    <i class="bi bi-person"></i> {{ f.nome }}
+                </a>
+                {% else %}
+                <p class="text-muted">Nenhum funcionário ativo</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-body p-0">
+                <table class="table table-sm table-striped mb-0">
+                    <thead><tr><th>Funcionário</th><th>Cargo</th><th>Entrada</th><th>Saída</th><th>Horas</th></tr></thead>
+                    <tbody>
+                        {% for p in pontos %}
+                        <tr>
+                            <td>{{ p.funcionario_nome }}</td>
+                            <td>{{ p.cargo or '-' }}</td>
+                            <td>{{ p.entrada }}</td>
+                            <td>{{ p.saida or '---' }}</td>
+                            <td>{{ p.horas ~ 'h' if p.horas else '---' }}</td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="5" class="text-center text-muted py-3">Nenhum registro</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

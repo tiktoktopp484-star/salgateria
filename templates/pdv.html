@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+{% block titulo %}PDV - Ponto de Venda{% endblock %}
+{% block content %}
+<style>
+.btn-produto { height: 100%; border-radius: 10px; text-align: center; padding: 12px 8px; font-size: 14px; border: 1px solid #334155; transition: all .15s; background: #1e293b; color: #fff; width: 100%; }
+.btn-produto:hover { border-color: #f59e0b; transform: translateY(-2px); box-shadow: 0 4px 12px rgba(245,158,11,0.2); }
+.btn-produto:disabled { opacity: .4; }
+.btn-produto .nome { font-weight: 700; font-size: 13px; display: block; }
+.btn-produto .preco { color: #22c55e; font-weight: 700; font-size: 16px; }
+.btn-produto .codigo { font-size: 9px; color: #64748b; }
+.item-carrinho { background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 8px 12px; margin-bottom: 4px; }
+.item-carrinho .qtd-btn { width: 32px; height: 32px; padding: 0; font-weight: 700; border-radius: 50%; }
+.toast-pdv { position: fixed; bottom: 20px; right: 20px; z-index: 9999; }
+</style>
+
+<div class="row g-2" style="height: calc(100vh - 120px)">
+    <div class="col-md-7 d-flex flex-column" style="height:100%">
+        <div class="form-card mb-2 p-2 flex-shrink-0">
+            <div class="row g-1">
+                <div class="col-8">
+                    <input type="text" id="buscaPDV" class="form-control" placeholder="Buscar produto..." autofocus oninput="filtrarPDV(this.value)">
+                </div>
+                <div class="col-4">
+                    <select id="filtroCatPDV" class="form-select" onchange="filtrarCatPDV(this.value)">
+                        <option value="todas">Todas</option>
+                        {% for c in categorias %}
+                        <option value="{{ c.id }}">{{ c.nome }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+        </div>
+        <div class="flex-grow-1" style="overflow-y:auto;overflow-x:hidden">
+            <div class="row g-1" id="gradePDV">
+                {% for p in produtos %}
+                <div class="col-3 col-lg-2 produto-pdv" data-nome="{{ p.nome|lower }}" data-cat="{{ p.categoria_id or '0' }}">
+                    <button type="button" class="btn-produto" onclick="addPDV({{ p.id }}, '{{ p.nome|replace("'","\\'") }}', {{ p.preco_venda }})" {% if p.estoque_atual <= 0 %}disabled{% endif %}>
+                        <div class="nome">{{ p.nome }}</div>
+                        <div class="preco">{{ moeda(p.preco_venda) }}</div>
+                        {% if p.estoque_atual > 0 and p.estoque_atual <= p.estoque_minimo %}
+                        <small class="text-warning">{{ p.estoque_atual }} disp.</small>
+                        {% endif %}
+                    </button>
+                </div>
+                {% else %}
+                <div class="col-12 text-center text-muted py-4">Nenhum produto ativo</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    <div class="col-md-5 d-flex flex-column" style="height:100%">
+        <div class="form-card d-flex flex-column flex-grow-1 p-3" style="height:100%">
+            <h6 class="fw-bold mb-2"><i class="bi bi-cart3"></i> Carrinho</h6>
+            <form id="formPDV" method="POST" action="{{ url_for('vendas_nova') }}">
+                <input type="hidden" name="itens" id="itensInputPDV" value="[]">
+                <input type="hidden" name="finalizar" value="1">
+                <div class="row g-1 mb-2">
+                    <div class="col-6">
+                        <select name="forma_pagamento" class="form-select form-select-sm">
+                            <option value="dinheiro">Dinheiro</option>
+                            <option value="pix">PIX</option>
+                            <option value="cartao">Cartão</option>
+                            <option value="fiado">Fiado</option>
+                        </select>
+                    </div>
+                    <div class="col-6">
+                        <input type="number" step="0.01" name="desconto" id="descPDV" class="form-control form-control-sm" placeholder="Desconto R$" value="0" min="0" oninput="atualizarPDV()">
+                    </div>
+                </div>
+                <div id="itensPDV" class="flex-grow-1" style="overflow-y:auto;min-height:120px;max-height:300px">
+                    <p class="text-muted small text-center py-3" id="msgVaziaPDV">Clique nos produtos</p>
+                </div>
+                <hr class="my-2">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="text-muted">Total:</span>
+                    <h3 class="fw-bold text-success mb-0" id="totalPDV">R$ 0,00</h3>
+                </div>
+                <button type="submit" class="btn btn-success btn-lg w-100" id="btnFinalizarPDV" disabled>
+                    <i class="bi bi-check-circle"></i> Finalizar Venda (F8)
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="toast-pdv" id="toastPDV"></div>
+
+<script>
+let itensPDV = [];
+
+function addPDV(id, nome, preco) {
+    let idx = itensPDV.findIndex(i => i.id === id);
+    if (idx >= 0) { itensPDV[idx].qtd += 1; }
+    else { itensPDV.push({id, nome, preco, qtd: 1}); }
+    atualizarPDV();
+    mostrarToastPDV(nome + ' adicionado', 'success');
+}
+
+function alterarQtdPDV(idx, delta) {
+    itensPDV[idx].qtd = Math.max(1, itensPDV[idx].qtd + delta);
+    atualizarPDV();
+}
+
+function removerPDV(idx) {
+    itensPDV.splice(idx, 1);
+    atualizarPDV();
+}
+
+function atualizarPDV() {
+    const lista = document.getElementById('itensPDV');
+    const msg = document.getElementById('msgVaziaPDV');
+    const subTotal = itensPDV.reduce((s, i) => s + i.qtd * i.preco, 0);
+    const desconto = parseFloat(document.getElementById('descPDV').value) || 0;
+    const total = Math.max(0, subTotal - desconto);
+    if (itensPDV.length === 0) {
+        lista.innerHTML = '<p class="text-muted small text-center py-3" id="msgVaziaPDV">Clique nos produtos</p>';
+    } else {
+        let html = '';
+        itensPDV.forEach((i, idx) => {
+            let sub = i.qtd * i.preco;
+            html += `<div class="item-carrinho d-flex justify-content-between align-items-center">
+                <div style="flex:1"><strong>${i.nome}</strong><br><small class="text-muted">${sub.toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}</small></div>
+                <div class="d-flex align-items-center gap-1">
+                    <button class="btn btn-outline-secondary qtd-btn" onclick="alterarQtdPDV(${idx}, -1)">−</button>
+                    <span class="fw-bold mx-1" style="min-width:24px;text-align:center">${i.qtd}</span>
+                    <button class="btn btn-outline-secondary qtd-btn" onclick="alterarQtdPDV(${idx}, 1)">+</button>
+                    <button class="btn btn-outline-danger btn-sm ms-1" style="width:32px;height:32px;padding:0;border-radius:50%" onclick="removerPDV(${idx})">&times;</button>
+                </div>
+            </div>`;
+        });
+        if (desconto > 0) {
+            html += `<div class="d-flex justify-content-between text-danger py-1"><span>Desconto</span><span>-${desconto.toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}</span></div>`;
+        }
+        lista.innerHTML = html;
+    }
+    document.getElementById('totalPDV').textContent = total.toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
+    document.getElementById('btnFinalizarPDV').disabled = itensPDV.length === 0;
+    document.getElementById('itensInputPDV').value = JSON.stringify(itensPDV.map(i => ({id: i.id, qtd: i.qtd, preco: i.preco})));
+}
+
+function filtrarPDV(q) {
+    q = q.toLowerCase();
+    document.querySelectorAll('.produto-pdv').forEach(el => {
+        el.style.display = el.dataset.nome.includes(q) ? '' : 'none';
+    });
+}
+
+function filtrarCatPDV(cat) {
+    document.querySelectorAll('.produto-pdv').forEach(el => {
+        el.style.display = (cat === 'todas' || el.dataset.cat === cat) ? '' : 'none';
+    });
+}
+
+function mostrarToastPDV(msg, tipo) {
+    const t = document.getElementById('toastPDV');
+    const el = document.createElement('div');
+    el.className = `toast align-items-center text-bg-${tipo} border-0 show`;
+    el.innerHTML = `<div class="d-flex"><div class="toast-body">${msg}</div><button class="btn-close btn-close-white" data-bs-dismiss="toast"></button></div>`;
+    t.appendChild(el);
+    setTimeout(() => el.remove(), 2000);
+}
+
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'F8') { e.preventDefault(); document.getElementById('btnFinalizarPDV').click(); }
+    if (e.key === 'Escape') { itensPDV = []; atualizarPDV(); }
+});
+</script>
+{% endblock %}

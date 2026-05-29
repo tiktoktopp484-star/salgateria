@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block titulo %}Estoque{% endblock %}
+{% block content %}
+<div class="table-container">
+    <h6 class="fw-bold mb-3"><i class="bi bi-box-seam me-2"></i>Controle de Estoque</h6>
+    <div class="table-responsive">
+        <table class="table table-hover">
+            <thead><tr><th>Produto</th><th>Estoque</th><th>Mínimo</th><th>Status</th><th>Ações</th></tr></thead>
+            <tbody>
+                {% for p in produtos %}
+                {% set baixo = p.estoque_atual <= p.estoque_minimo and p.estoque_minimo > 0 %}
+                <tr class="{% if baixo %}table-warning{% endif %}">
+                    <td class="fw-bold">{{ p.nome }}</td>
+                    <td>{{ p.estoque_atual }} {{ p.unidade }}</td>
+                    <td>{{ p.estoque_minimo }} {{ p.unidade }}</td>
+                    <td>
+                        {% if baixo %}
+                        <span class="badge bg-danger">ESTOQUE BAIXO!</span>
+                        {% else %}
+                        <span class="badge bg-success">OK</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#modalEstoque" 
+                                onclick="carregarEstoque({{ p.id }}, '{{ p.nome }}', {{ p.estoque_atual }}, {{ p.estoque_minimo }})">
+                            <i class="bi bi-pencil"></i>
+                        </button>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="5" class="text-center text-muted py-4">Nenhum produto cadastrado</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="modal fade" id="modalEstoque">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="POST" id="formEstoque">
+                <div class="modal-header"><h5 class="modal-title">Ajustar Estoque</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body">
+                    <p class="fw-bold" id="prodNome"></p>
+                    <div class="mb-3"><label class="form-label">Quantidade em estoque</label><input type="number" step="0.01" name="estoque" id="inputEstoque" class="form-control" required></div>
+                    <div class="mb-3"><label class="form-label">Estoque mínimo</label><input type="number" step="0.01" name="minimo" id="inputMinimo" class="form-control"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Salvar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+function carregarEstoque(id, nome, estoque, minimo) {
+    document.getElementById('prodNome').textContent = nome;
+    document.getElementById('inputEstoque').value = estoque;
+    document.getElementById('inputMinimo').value = minimo;
+    document.getElementById('formEstoque').action = '/estoque/update/' + id;
+}
+</script>
+{% endblock %}

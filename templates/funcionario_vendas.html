@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block titulo %}Vendas - {{ funcionario.nome }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between mb-3"><h5><i class="bi bi-person"></i> {{ funcionario.nome }}</h5>
+<form class="d-flex gap-2">{% include "partials/pes_mes_ano.html" %}</form></div>
+<div class="table-container">
+    <table class="table table-sm">
+        <thead><tr><th>#</th><th>Data</th><th>Valor</th><th>Pagamento</th><th>Comissão</th></tr></thead>
+        <tbody>{% set total_vendas = 0 %}{% set total_comissao = 0 %}{% for v in vendas %}<tr><td>#{{ v.id }}</td><td>{{ v.data[:16] }}</td><td>{{ moeda(v.valor_total) }}</td><td>{{ v.forma_pagamento }}</td><td>{{ moeda(v.comissao) if v.comissao else '-' }}</td></tr>{% set total_vendas = total_vendas + v.valor_total %}{% set total_comissao = total_comissao + (v.comissao or 0) %}{% else %}<tr><td colspan="5" class="text-muted text-center">Nenhuma venda no período</td></tr>{% endfor %}</tbody>
+    </table>
+    {% if vendas %}<div class="d-flex justify-content-between p-3 rounded" style="background:#1e293b"><span>Total vendido: <strong>{{ moeda(total_vendas) }}</strong></span><span>Comissão: <strong class="text-success">{{ moeda(total_comissao) }}</strong></span></div>{% endif %}
+</div>
+{% endblock %}
