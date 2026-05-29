@@ -9,7 +9,11 @@ if not _DATA_DIR:
         _DATA_DIR = os.path.join(os.path.expanduser("~"), ".salgateria")
     else:
         _DATA_DIR = os.path.join(os.path.dirname(__file__), ".data")
-os.makedirs(_DATA_DIR, exist_ok=True)
+try:
+    os.makedirs(_DATA_DIR, exist_ok=True)
+except PermissionError:
+    _DATA_DIR = os.path.join(os.path.dirname(__file__), ".data")
+    os.makedirs(_DATA_DIR, exist_ok=True)
 DB_PATH = os.path.join(_DATA_DIR, "salgateria.db")
 
 @contextmanager
