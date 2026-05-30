@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+*.pyo
+dist/
+*.exe
+build/
+*.spec
+salgateria-aab/node_modules/
+salgateria-aab/build/
+salgateria-aab/.bubblewrap/
+node_modules/

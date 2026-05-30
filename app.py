@@ -53,6 +53,10 @@ def login():
         return render_template('login.html', erro='Usuário ou senha inválidos')
     return render_template('login.html')
 
+@app.route('/privacidade')
+def privacidade():
+    return render_template('privacidade.html')
+
 @app.route('/logout')
 def logout():
     if 'usuario_id' in session:
