@@ -1,8 +1,8 @@
-from flask import Flask, render_template, request, redirect, url_for, jsonify, session, Response
+from flask import Flask, render_template, request, redirect, url_for, jsonify, session, Response, send_from_directory
 from functools import wraps
 from database import *
 from datetime import date, datetime
-import csv, io, json
+import csv, io, json, os
 
 app = Flask(__name__)
 app.secret_key = 'salgateria2026'
@@ -589,6 +589,11 @@ def cardapio():
     cats = query("SELECT DISTINCT c.id, c.nome FROM produtos p JOIN categorias c ON p.categoria_id=c.id WHERE p.ativo=1 ORDER BY c.nome")
     return render_template('cardapio.html', produtos=prods, categorias=cats)
 
+@app.route('/assets/<path:filename>')
+def serve_asset(filename):
+    assets_dir = os.path.join(os.path.dirname(__file__), 'assets')
+    return send_from_directory(assets_dir, filename)
+
 @app.route('/manifest.json')
 def manifest():
     return jsonify({
@@ -602,8 +607,8 @@ def manifest():
         "background_color": "#0f172a",
         "categories": ["business", "productivity"],
         "icons": [
-            {"src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🥟%3C/text%3E%3C/svg%3E", "sizes": "192x192", "type": "image/svg+xml"},
-            {"src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🥟%3C/text%3E%3C/svg%3E", "sizes": "512x512", "type": "image/svg+xml", "purpose": "any maskable"}
+            {"src": url_for('serve_asset', filename='icon-192.png'), "sizes": "192x192", "type": "image/png"},
+            {"src": url_for('serve_asset', filename='icon-512.png'), "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
         ]
     })
 

@@ -11,6 +11,7 @@
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
-    "pwabuilder": "^2.0.3-rc.1"
+    "pwabuilder": "^2.0.3-rc.1",
+    "sharp": "^0.34.5"
   }
 }
